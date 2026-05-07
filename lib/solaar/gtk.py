@@ -29,6 +29,18 @@ import tempfile
 
 from traceback import format_exc
 
+if platform.system() == "Darwin":
+    # Homebrew dylibs are not in Anaconda's default dlopen search path.
+    # os.environ changes are invisible to dyld — re-exec with corrected environment.
+    _needed = []
+    for _prefix in ("/opt/homebrew/lib", "/usr/local/lib"):
+        if _prefix not in os.environ.get("DYLD_LIBRARY_PATH", ""):
+            _needed.append(_prefix)
+    if _needed:
+        _env = os.environ.copy()
+        _env["DYLD_LIBRARY_PATH"] = os.pathsep.join(_needed + [os.environ.get("DYLD_LIBRARY_PATH", "")]).rstrip(":")
+        os.execve(sys.executable, [sys.executable] + sys.argv, _env)
+
 from solaar import NAME
 from solaar import __version__
 from solaar import cli

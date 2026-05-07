@@ -1,4 +1,26 @@
-#!/usr/bin/env python3
+#!/bin/sh
+set -e
+
+# On macOS, Homebrew-installed GTK libraries live outside Python's default dlopen search path.
+# Set DYLD_LIBRARY_PATH before launching Python so GObject introspection can find its dylibs.
+if [ "$(uname -s)" = "Darwin" ]; then
+    for prefix in /opt/homebrew/lib /usr/local/lib; do
+        case ":${DYLD_LIBRARY_PATH:-}:" in
+            *:"$prefix":*) ;;
+            *) DYLD_LIBRARY_PATH="${prefix}${DYLD_LIBRARY_PATH:+:${DYLD_LIBRARY_PATH}}" ;;
+        esac
+    done
+    export DYLD_LIBRARY_PATH
+fi
+
+# Prefer ~/.local/bin/solaar-gui (symlink to the right interpreter) so the process
+# shows a meaningful name in macOS privacy panels instead of "python3.13".
+if [ -x "$HOME/.local/bin/solaar-gui" ]; then
+    PYTHON3="$HOME/.local/bin/solaar-gui"
+else
+    PYTHON3=python3
+fi
+exec "$PYTHON3" - "$@" <<'PYEOF'
 # -*- python-mode -*-
 # -*- coding: UTF-8 -*-
 
@@ -40,3 +62,4 @@ if __name__ == "__main__":
     import solaar.gtk
 
     solaar.gtk.main()
+PYEOF

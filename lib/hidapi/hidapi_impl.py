@@ -67,14 +67,25 @@ _library_paths = (
     "libhidapi-0.dll",
 )
 
+# On macOS, standard system paths may not include Homebrew.
+# Use find_library to locate hidapi, then fall back to hardcoded names.
+_tried = []
 for lib in _library_paths:
     try:
         _hidapi = ctypes.cdll.LoadLibrary(lib)
         break
     except OSError:
-        pass
+        _tried.append(lib)
 else:
-    raise ImportError(f"Unable to load hidapi library, tried: {' '.join(_library_paths)}")
+    # try full paths for Homebrew (Apple Silicon and Intel)
+    for prefix in ("/opt/homebrew/lib/", "/usr/local/lib/"):
+        try:
+            _hidapi = ctypes.cdll.LoadLibrary(prefix + "libhidapi.dylib")
+            break
+        except OSError:
+            _tried.append(prefix + "libhidapi.dylib")
+    if _hidapi is None:
+        raise ImportError(f"Unable to load hidapi library, tried: {' '.join(_tried)}")
 
 
 # Retrieve version of hdiapi library

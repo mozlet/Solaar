@@ -810,8 +810,29 @@ _empty = None
 _window = None
 
 
+def _set_macos_dock_icon():
+    import os
+    import platform
+
+    if platform.system() != "Darwin":
+        return
+    try:
+        from AppKit import NSApplication
+        from AppKit import NSImage
+
+        svg = os.path.normpath(
+            os.path.join(os.path.dirname(__file__), "..", "..", "..", "share", "solaar", "icons", "solaar.svg")
+        )
+        img = NSImage.alloc().initWithContentsOfFile_(svg)
+        if img and img.isValid():
+            NSApplication.sharedApplication().setApplicationIconImage_(img)
+    except Exception:
+        logger.debug("failed to set macOS dock icon", exc_info=True)
+
+
 def init(show_window, hide_on_close):
     Gtk.Window.set_default_icon_name(NAME.lower())
+    _set_macos_dock_icon()
 
     global _model, _tree, _details, _info, _empty, _window
     _model = Gtk.TreeStore(*_COLUMN_TYPES)
